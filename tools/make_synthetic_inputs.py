@@ -82,38 +82,83 @@ def age_shares(tracts, rng):
 
 
 def tenure_table(tracts, rng):
-    """Owner, private renter and social housing shares per tract."""
-    w = rng.dirichlet([2, 3, 2], len(tracts)).round(3)
+    """Dwelling tenure shares per tract, in percent, summing to 100.
+
+    Column names follow the register extract the model reads: owner occupied
+    house and flat, private rent, municipal rent, limited profit rent and
+    other legal forms.
+    """
+    w = rng.dirichlet([1, 2, 3, 2, 1, 0.5], len(tracts)) * 100
     return pd.DataFrame({
-        'ZGEB_ID': tracts.ZGEB_ID.to_numpy(),
-        'share_owner': w[:, 0],
-        'share_private_rent': w[:, 1],
-        'share_social': w[:, 2],
+        'id': tracts.ZGEB_ID.to_numpy(),
+        'pDWE_OWNH_21': w[:, 0].round(1),
+        'pDWE_OWND_21': w[:, 1].round(1),
+        'pDWE_PRIV_RENT_21': w[:, 2].round(1),
+        'pDWE_GEM_RENT_21': w[:, 3].round(1),
+        'pDWE_LPHA_RENT_21': w[:, 4].round(1),
+        'pDWE_OTH_LEG': w[:, 5].round(1),
     })
+
+
+def _squares(n, side=500.0, per_row=40):
+    """One square polygon per tract, on a grid so that neighbours touch."""
+    from shapely.geometry import box
+    return [box(500000 + (i % per_row) * side,
+                5300000 + (i // per_row) * side,
+                500000 + (i % per_row) * side + side,
+                5300000 + (i // per_row) * side + side)
+            for i in range(n)]
+
+
+def tract_layer(tracts, rng, path):
+    """The geopackage the model reads, tract attributes plus geometry.
+
+    Shares are stored as percentages, 0 to 100, as in the original file.
+    """
+    import geopandas as gpd
+    low_pct = tracts.pN_NetIncLow_19.to_numpy() * 100.0
+    n = len(tracts)
+    gdf = gpd.GeoDataFrame({
+        'ZGEB_ID': tracts.ZGEB_ID.to_numpy(),
+        'BEZ_ID': tracts.BEZ_ID.to_numpy(),
+        'POP_TOT19': tracts.POP_TOT19.to_numpy(),
+        'pN_NetIncLow_19': low_pct.round(1),
+        'pAGE19_65ymore': np.clip(rng.normal(18, 5, n), 5, 35).round(1),
+        'HD_Hist_2019': tracts.HD_Hist_2019.to_numpy(),
+        'HD_RCP45_2030': tracts.HD_RCP45_2030.to_numpy(),
+        'HD_RCP45_2050': tracts.HD_RCP45_2050.to_numpy(),
+        'HD_RCP85_2030': tracts.HD_RCP85_2030.to_numpy(),
+        'HD_RCP85_2050': tracts.HD_RCP85_2050.to_numpy(),
+        # incomes rise under SSP2, so the low income share falls
+        'pN_NetIncLow_30_SSP2': (low_pct * 0.92).round(1),
+        'pN_NetIncLow_40_SSP2': (low_pct * 0.85).round(1),
+        'pN_NetIncLow_50_SSP2': (low_pct * 0.78).round(1),
+    }, geometry=_squares(n), crs='EPSG:31256')
+    gdf.to_file(path, driver='GPKG')
+
+
+def income_shares(tracts, rng, path):
+    """Income class shares per tract, summing to one."""
+    low = tracts.pN_NetIncLow_19.to_numpy()
+    rest = 1.0 - low
+    high_of_rest = np.clip(rng.normal(0.35, 0.12, len(tracts)), 0.05, 0.8)
+    pd.DataFrame({
+        'ZGEB_ID': tracts.ZGEB_ID.to_numpy(),
+        'share_low': low.round(3),
+        'share_mid': (rest * (1 - high_of_rest)).round(3),
+        'share_high': (rest * high_of_rest).round(3),
+    }).to_excel(path, index=False)
 
 
 def risk_layer(tracts, rng, path):
     """Heat risk class per tract, with a square geometry for each."""
-    try:
-        import geopandas as gpd
-        from shapely.geometry import box
-    except ImportError:
-        print('  geopandas not installed, writing the risk classes as CSV only')
-        pd.DataFrame({'ZGEB_ID': tracts.ZGEB_ID,
-                      'HRI_Ave_RC': rng.integers(1, 6, len(tracts))}
-                     ).to_csv(path.with_suffix('.csv'), index=False)
-        return
-    side, per_row = 500.0, 40
-    geom = [box(500000 + (i % per_row) * side, 5300000 + (i // per_row) * side,
-                500000 + (i % per_row) * side + side,
-                5300000 + (i // per_row) * side + side)
-            for i in range(len(tracts))]
+    import geopandas as gpd
     # risk rises with hot days, as in the published index
     rank = tracts.HD_Hist_2019.rank(pct=True).to_numpy()
     cls = np.clip((rank * 5).astype(int) + 1, 1, 5)
     gdf = gpd.GeoDataFrame({'ZGEB_ID': tracts.ZGEB_ID.to_numpy(),
                             'HRI_Ave_RC': cls},
-                           geometry=geom, crs='EPSG:31256')
+                           geometry=_squares(len(tracts)), crs='EPSG:31256')
     gdf.to_file(path, driver='GPKG')
 
 
@@ -143,12 +188,20 @@ def main():
                                    index=False)
     print(f'  {ma37 / "derived_age_shares_tract.csv"}')
 
-    tenure_table(tracts, rng).to_excel(soc / 'tenure_by_tract.xlsx',
-                                       index=False)
-    print(f'  {soc / "tenure_by_tract.xlsx"}')
+    tract_layer(tracts, rng, soc / 'vienna_zsp_merged.gpkg')
+    print(f'  {soc / "vienna_zsp_merged.gpkg"}  (the main model input)')
 
-    risk_layer(tracts, rng, soc / 'heat_risk_synthetic.gpkg')
-    print(f'  {soc / "heat_risk_synthetic.gpkg"}')
+    income_dir = soc / '140926'
+    income_dir.mkdir(parents=True, exist_ok=True)
+    income_shares(tracts, rng, income_dir / 'Data_4_aadit_Income_140926.xlsx')
+    print(f'  {income_dir / "Data_4_aadit_Income_140926.xlsx"}')
+
+    tenure_table(tracts, rng).to_excel(
+        income_dir / 'Data_4_aadit_Housing_140926.xlsx', index=False)
+    print(f'  {income_dir / "Data_4_aadit_Housing_140926.xlsx"}')
+
+    risk_layer(tracts, rng, soc / 'heat_risk.gpkg')
+    print(f'  {soc / "heat_risk.gpkg"}')
 
     # buildings per tract, used by the optimization to rescale the stock
     tracts[['ZGEB_ID'] + BTYPES].to_csv(geo / 'buildings_per_zsp.csv',

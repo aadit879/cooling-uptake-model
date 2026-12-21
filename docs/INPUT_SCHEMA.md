@@ -83,11 +83,34 @@ land use map, and the income and hot day columns from Friesenecker et al. (2025)
 dwelling factors and the construction period shares per tract. Both are optional,
 the model falls back to citywide values when they are absent.
 
-## 5. Tenure and heat risk (user supplied)
+## 5. Tract attributes, the main model input (user supplied)
+
+`Data/Socio_economic data/vienna_zsp_merged.gpkg`
+
+One polygon per census tract. The geometry is used to find neighbouring tracts,
+which is what carries the social influence between them.
+
+| Column | Meaning | Unit |
+|---|---|---|
+| `ZGEB_ID` | Tract identifier, string | |
+| `BEZ_ID` | District identifier | |
+| `POP_TOT19` | Residents | count |
+| `pN_NetIncLow_19` | Households in the low income class | percent |
+| `pAGE19_65ymore` | Residents aged 65 and over | percent |
+| `HD_Hist_2019` | Hot days in the reference year | days |
+| `HD_RCP45_2030`, `HD_RCP45_2050` | Projected hot days, moderate scenario | days |
+| `HD_RCP85_2030`, `HD_RCP85_2050` | Projected hot days, high scenario | days |
+| `pN_NetIncLow_30_SSP2`, `_40_`, `_50_` | Projected low income share under SSP2 | percent |
+
+Tracts with no value for the income share or the hot days are skipped, which is
+how parks, industrial land and water are excluded.
+
+## 6. Tenure, income and heat risk (user supplied)
 
 | File | Content |
 |---|---|
-| `Data/Socio_economic data/tenure_by_tract.xlsx` | Share of owners, private renters and social housing tenants per tract. Optional, the model falls back to the citywide table `OWNERSHIP_BY_INCOME`. |
+| `Data/Socio_economic data/140926/Data_4_aadit_Income_140926.xlsx` | Income class shares per tract, columns `ZGEB_ID`, `share_low`, `share_mid`, `share_high`. Optional, the model otherwise derives the three shares from the low income share in the geopackage. |
+| `Data/Socio_economic data/140926/Data_4_aadit_Housing_140926.xlsx` | Dwelling tenure per tract in percent, columns `id`, `pDWE_OWNH_21`, `pDWE_OWND_21`, `pDWE_PRIV_RENT_21`, `pDWE_GEM_RENT_21`, `pDWE_LPHA_RENT_21`, `pDWE_OTH_LEG`. Optional, the model falls back to the citywide tenure table. |
 | `Data/Socio_economic data/heat_risk.gpkg`, with `ZGEB_ID` and `HRI_Ave_RC` | Tract geometry and heat risk class 1 to 5. Needed only by the targeted programme and the spatial figures. Point `HEAT_RISK_FILE` at another location to override it. |
 
 ---
