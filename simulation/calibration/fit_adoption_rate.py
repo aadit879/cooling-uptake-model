@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
-import simulation_zsp as sz
+import adoption_model as sz
 
 SCALES = [0.008, 0.010, 0.012, 0.014, 0.016, 0.018, 0.020]
 
@@ -42,5 +42,5 @@ out = Path(__file__).parent / 'calibration_sweep_r23_results.csv'
 df.to_csv(out, index=False)
 print('\n', df.to_string(index=False))
 print(f"\nWINNER: scale {df.iloc[0]['scale']} (RMSE {df.iloc[0]['rmse_pp']}pp)")
-print(f"-> set ADOPTION_RATE_SCALE in simulation_zsp.py, then rerun the official run")
+print(f"-> set ADOPTION_RATE_SCALE in adoption_model.py, then rerun the official run")
 print(f"saved: {out}")

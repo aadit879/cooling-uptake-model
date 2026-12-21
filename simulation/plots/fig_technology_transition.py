@@ -1,7 +1,7 @@
 """Technology composition of the installed stock over time, both models.
 
 Normative: active dwellings per technology from adoption_results.csv.
-Explorative: dwelling_units per technology from sim_tech_results.csv
+Explorative: dwelling_units per technology from technology_results.csv
 (detail_reference run).
 Capacity variants merged; stacked areas in percent of the installed stock.
 """
@@ -29,7 +29,7 @@ from data.archetypes import ARCHETYPES
 res = {a for a, v in ARCHETYPES.items() if v.get('is_residential', True)}
 dpb = {a: v.get('dwellings_per_building', 1.0) for a, v in ARCHETYPES.items()}
 
-d = pd.read_csv(ROOT / 'optimization/output/2026-09-18_production/ICHEC_RCP45_none/adoption_results.csv')
+d = pd.read_csv(ROOT / 'results' / 'optimum' / 'ICHEC_RCP45_none' / 'adoption_results.csv')
 d = d[d.year <= 2050].copy()
 d['arch'] = d.building_category.str.strip() + '_' + d.construction_period_start.astype(int).astype(str)
 d = d[d.arch.isin(res)]
@@ -41,7 +41,7 @@ opt = d.groupby(['year', 'base']).dw.sum().unstack(fill_value=0)
 opt = opt.div(opt.sum(axis=1), axis=0) * 100
 
 # ---- explorative --------------------------------------------------------
-e = pd.read_csv(ROOT / 'simulation/output/detail_reference/sim_tech_results.csv')
+e = pd.read_csv(ROOT / 'simulation/output/detail_reference/technology_results.csv')
 e = e[(e.year >= 2010) & (e.year <= 2050)].copy()
 e['base'] = e.tech.map({'portable_ac': 'portable', 'split_ac': 'split',
                         'heat_pump': 'heat pump', 'central_cooling': 'central'})

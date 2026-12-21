@@ -1,5 +1,6 @@
 """Paper figure 4.1.5: endured heat 2050 across policy cases, five maps."""
 
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -16,15 +17,18 @@ plt.rcParams.update({
 })
 
 SIM = Path(__file__).parent.parent
-RISK = (SIM.parent / 'Data' / 'Socio_economic data'
-        / 'f94ed675e15cd06a93a069b465529b40' / 'Final_Results'
-        / 'Heat_Risk_2019_Vienna_4mapping.gpkg')
+ROOT = Path(__file__).resolve().parents[2]
+# Tract heat risk classes, see docs/INPUT_SCHEMA.md.
+# Override the location with the HEAT_RISK_FILE environment variable.
+RISK = Path(os.environ.get(
+    'HEAT_RISK_FILE',
+    SIM.parent / 'Data' / 'Socio_economic data' / 'heat_risk.gpkg'))
 
 
 def tract_kh(folders):
     frames = []
     for f in folders:
-        z = pd.read_csv(f / 'sim_zsp_results.csv')
+        z = pd.read_csv(f / 'tract_results.csv')
         frames.append(z[z.year == 2050][['zsp_id', 'unmet_kh', 'dwellings_total']])
     g = pd.concat(frames).groupby('zsp_id').mean()
     return (g.unmet_kh / g.dwellings_total) / 1000
@@ -35,7 +39,7 @@ def main():
 
     frames = []
     for i in range(1, 16):
-        z = pd.read_csv(SIM / f'output/ensemble/seed_{i}/sim_zsp_results.csv')
+        z = pd.read_csv(ROOT / f'results/adoption_moderate/seed_{i}/tract_results.csv')
         frames.append(z[z.year == 2050][['zsp_id', 'unmet_kh', 'dwellings_total',
                                          'dwellings_adopted', 'stock_portable_ac',
                                          'stock_split_ac', 'stock_heat_pump',
@@ -48,8 +52,8 @@ def main():
 
     maps = {
         'no adoption': (g.unmet_kh / (U + 0.5 * P).clip(lower=1e-9)) / 1000,
-        'baseline': tract_kh([SIM / f'output/ensemble/seed_{i}' for i in range(1, 16)]),
-        'targeted programme': tract_kh(sorted((SIM / 'output/policies/P5_targeted').glob('seed_*'))),
+        'baseline': tract_kh([ROOT / f'results/adoption_moderate/seed_{i}' for i in range(1, 16)]),
+        'targeted programme': tract_kh(sorted((ROOT / 'results/policies/targeted_programme').glob('seed_*'))),
     }
 
     fig, axes = plt.subplots(1, 3, figsize=(24, 8))

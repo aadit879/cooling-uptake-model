@@ -46,51 +46,47 @@ results for a real city.
 
 ## Running
 
+Everything runs through one entry point.
+
 ```
-# Explorative model, 15 seeds under the moderate climate scenario
-python simulation/run_ensemble.py
-
-# The same under the high emission scenario
-python simulation/run_ensemble_rcp85.py
-
-# Policy scenarios, 5 seeds each
-python simulation/run_policies.py
-
-# Normative model
-python optimization/main.py
+python run.py adoption                  household adoption, moderate climate
+python run.py adoption --climate hot     the same under high emissions
+python run.py policies                   the seven policy scenarios
+python run.py optimum                    the least cost pathway
+python run.py range                      the spread the model can produce
+python run.py calibrate                  refit the two fitted parameters
+python run.py figures                    the figures of the paper
 ```
 
-Each runner writes to `simulation/output/` or `optimization/output/`. The
-figures of the paper are then produced with the scripts in
-`simulation/plots/`, which read those directories and write to `figures/`.
+`--seeds` sets how many random seeds each configuration is run with, 15 for the
+adoption runs and 5 for the policies by default. `optimum` also takes
+`--passive none|low|high` for the passive measure package.
+
+Results go to `results/`, figures to `figures/`. Completed work is skipped, so
+a run can be stopped and resumed.
 
 ## Calibration
 
-The explorative model has two fitted parameters, the rate at which a willing
-household completes a purchase and the share already equipped in the first year.
-They are fitted to the observed ownership series, four points for Austria
-between 2012 and 2024, and everything else is set from the literature or stated
-as an assumption.
+The behavioural model has two fitted parameters, the rate at which a willing
+household completes a purchase and the share already equipped in the first
+year. They are fitted to the observed ownership series, four points for Austria
+between 2012 and 2024. Everything else is set from the literature or stated as
+an assumption.
 
-```
-python simulation/calibration/sweep_r23.py
-```
-
-Anyone applying the model to another city has to refit these two parameters to
-their own observed uptake. The constants in `simulation/simulation_zsp.py` are
-specific to Austria.
+Anyone applying the model to another city has to refit these two to their own
+observed uptake with `python run.py calibrate`. The ownership series itself is
+in `simulation/adoption_model.py` and is specific to Austria.
 
 ## Layout
 
 ```
+run.py                     the only entry point
 simulation/
-  simulation_zsp.py        the agent based model
+  adoption_model.py        the behavioural model
   scenario_params.py       scenario definitions
-  run_ensemble.py          reference ensemble, moderate climate
-  run_ensemble_rcp85.py    the same, high emission climate
-  run_policies.py          the policy scenarios
-  calibration/             the calibration sweep
-  data/                    building physics tables from the thermal model
+  behavioural_range.py     the 25 setting grid behind the range
+  calibration/             fitting the two fitted parameters
+  data/                    building physics tables, and the tract data reader
   plots/                   the figure scripts of the paper
 optimization/
   main.py                  entry point of the linear program
@@ -102,6 +98,8 @@ tools/
   make_synthetic_inputs.py synthetic stand in for the restricted data
 docs/
   INPUT_SCHEMA.md          structure of every input file
+results/                   model output, created on the first run
+figures/                   figures, created by run.py figures
 ```
 
 ## Citation

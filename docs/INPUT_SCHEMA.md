@@ -37,7 +37,7 @@ period label. `capacity` is the installed share of the peak load, one of
 
 ## 2. Observed ownership series (shipped, in code)
 
-The four calibration points are hardcoded in `simulation/simulation_zsp.py`:
+The four calibration points are hardcoded in `simulation/adoption_model.py`:
 1.8 % in 2012, 5.3 % in 2020, 7.8 % in 2022 and 10.0 % in 2024, from the
 Austrian Mikrozensus. Replace them with the equivalent series for your own
 region before recalibrating.
@@ -87,8 +87,8 @@ the model falls back to citywide values when they are absent.
 
 | File | Content |
 |---|---|
-| `Data/Socio_economic data/<tenure file>.xlsx` | Share of owners, private renters and social housing tenants per tract. Optional, the model falls back to the citywide table `OWNERSHIP_BY_INCOME`. |
-| Heat risk geopackage with `ZGEB_ID` and `HRI_Ave_RC` | Tract geometry and heat risk class 1 to 5. Needed only by `run_policies.py` for the targeted programme and by the spatial figures. |
+| `Data/Socio_economic data/tenure_by_tract.xlsx` | Share of owners, private renters and social housing tenants per tract. Optional, the model falls back to the citywide table `OWNERSHIP_BY_INCOME`. |
+| `Data/Socio_economic data/heat_risk.gpkg`, with `ZGEB_ID` and `HRI_Ave_RC` | Tract geometry and heat risk class 1 to 5. Needed only by the targeted programme and the spatial figures. Point `HEAT_RISK_FILE` at another location to override it. |
 
 ---
 

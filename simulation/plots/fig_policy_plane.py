@@ -20,16 +20,17 @@ plt.rcParams.update({
 })
 
 SIM = Path(__file__).parent.parent
-LABELS = {'P1_consent': 'consent reform', 'P2_subsidy': 'subsidy',
-          'P3_market': 'market scenario', 'P4_shading': 'shading',
-          'P5_targeted': 'targeted', 'P6_combined': 'combined'}
-COLORS = {'P1_consent': '#0072B2', 'P2_subsidy': '#56B4E9',
-          'P3_market': '#999999', 'P4_shading': '#009E73',
-          'P5_targeted': '#D55E00', 'P6_combined': '#1a1a1a'}
+ROOT = Path(__file__).resolve().parents[2]
+LABELS = {'consent_reform': 'consent reform', 'purchase_subsidy': 'subsidy',
+          'market_development': 'market scenario', 'shading_programme': 'shading',
+          'targeted_programme': 'targeted', 'combined_programme': 'combined'}
+COLORS = {'consent_reform': '#0072B2', 'purchase_subsidy': '#56B4E9',
+          'market_development': '#999999', 'shading_programme': '#009E73',
+          'targeted_programme': '#D55E00', 'combined_programme': '#1a1a1a'}
 
 
 def main():
-    df = pd.read_csv(SIM / 'output/policies/policy_comparison_2050.csv', index_col=0)
+    df = pd.read_csv(ROOT / 'results/policies/policy_comparison_2050.csv', index_col=0)
     base = df.loc['base']
 
     fig, ax = plt.subplots(figsize=(8.6, 6))
@@ -39,10 +40,10 @@ def main():
         dx = df.loc[pol, 'adopt'] - base.adopt
         dy = (df.loc[pol, 'kh'] - base.kh) / 1000
         ax.scatter(dx, dy, s=140, color=COLORS[pol], zorder=3)
-        off = {'P1_consent': (0.25, 0.02), 'P2_subsidy': (0.25, 0.02),
-               'P3_market': (-0.3, 0.05), 'P4_shading': (0.25, 0.0),
-               'P5_targeted': (-0.25, 0.0), 'P6_combined': (0.25, 0.0)}[pol]
-        ha = 'right' if pol in ('P3_market', 'P5_targeted') else 'left'
+        off = {'consent_reform': (0.25, 0.02), 'purchase_subsidy': (0.25, 0.02),
+               'market_development': (-0.3, 0.05), 'shading_programme': (0.25, 0.0),
+               'targeted_programme': (-0.25, 0.0), 'combined_programme': (0.25, 0.0)}[pol]
+        ha = 'right' if pol in ('market_development', 'targeted_programme') else 'left'
         ax.text(dx + off[0], dy + off[1], lab, fontsize=13, ha=ha,
                 va='center', color=COLORS[pol])
     ax.set_xlabel('change in adoption 2050 (percentage points)')
@@ -50,7 +51,7 @@ def main():
     ax.grid(color='#eeeeee', lw=0.8)
     ax.set_axisbelow(True)
 
-    out = SIM / 'output/policies/fig_paper_policy_plane.png'
+    out = ROOT / 'figures' / 'fig_policy_plane.png'
     fig.tight_layout()
     fig.savefig(out, dpi=300)
     print('saved:', out)

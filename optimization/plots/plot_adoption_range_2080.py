@@ -1,7 +1,7 @@
 """Residential vs non-residential adoption bands to 2080.
 
 Same style as archive/plot_adoption_simplified.py, data from the
-2026-09-18 production run (RCP4.5). Band = min/max across building
+reference optimization run. Band = min/max across building
 categories in each group.
 
 Usage:  python plots/plot_adoption_range_2080.py   (from optimization/)
@@ -11,7 +11,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 
-df = pd.read_csv('output/2026-09-18_production/ICHEC_RCP45_none/adoption_summary.csv')
+df = pd.read_csv('../results/optimum/ICHEC_RCP45_none/adoption_summary.csv')
 year_cols = [c for c in df.columns if c.isdigit()]
 years = [int(c) for c in year_cols]
 

@@ -5,9 +5,10 @@ or above the citywide rate), ensemble mean of 15 seeds.
 Panel b: portable share of installed units per tract, ensemble mean.
 
 Usage:  python plots/fig_paper_spatial_maps.py
-Writes: output/ensemble/fig_paper_spatial_maps.png
+Writes: results/adoption_moderate/fig_paper_spatial_maps.png
 """
 
+import os
 from pathlib import Path
 
 import numpy as np
@@ -27,11 +28,14 @@ plt.rcParams.update({
 })
 
 SIM = Path(__file__).parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 BASE = SIM.parent
-RISK = (BASE / 'Data' / 'Socio_economic data'
-        / 'f94ed675e15cd06a93a069b465529b40' / 'Final_Results'
-        / 'Heat_Risk_2019_Vienna_4mapping.gpkg')
-ENS = SIM / 'output' / 'ensemble'
+# Tract heat risk classes, see docs/INPUT_SCHEMA.md.
+# Override the location with the HEAT_RISK_FILE environment variable.
+RISK = Path(os.environ.get(
+    'HEAT_RISK_FILE',
+    BASE / 'Data' / 'Socio_economic data' / 'heat_risk.gpkg'))
+ENS = ROOT / 'results' / 'adoption_moderate'
 
 
 def main():
@@ -40,7 +44,7 @@ def main():
 
     frames = []
     for sd in sorted(ENS.glob('seed_*')):
-        z = pd.read_csv(sd / 'sim_zsp_results.csv')
+        z = pd.read_csv(sd / 'tract_results.csv')
         frames.append(z[z.year == 2050][['zsp_id', 'dwellings_adopted',
                                          'dwellings_total']])
     a = pd.concat(frames).groupby('zsp_id').mean()

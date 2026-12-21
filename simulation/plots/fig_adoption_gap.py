@@ -20,8 +20,8 @@ import matplotlib.pyplot as plt
 
 # paper variant
 ROOT = Path(__file__).resolve().parents[2]
-SERIES = ROOT / 'simulation' / 'scenario_grid_yearly_series.csv'
-OPT = (ROOT / 'optimization' / 'output' / '2026-09-18_production'
+SERIES = ROOT / 'results' / 'behavioural_range.csv'
+OPT = (ROOT / 'results' / 'optimum'
        / 'ICHEC_RCP45_none' / 'scenario_summary.csv')
 OUT = ROOT / 'figures' / 'fig_gap.png'
 
@@ -41,7 +41,7 @@ ref85 = sim[(sim.scenario == 'all x2') & (sim.lambda_ramp == 2)
 
 opt = pd.read_csv(OPT)
 opt = opt[opt.year <= 2050]
-OPT85 = (ROOT / 'optimization' / 'output' / '2026-09-18_production'
+OPT85 = (ROOT / 'results' / 'optimum'
          / 'MOHC_RCP85_none' / 'scenario_summary.csv')
 opt85 = pd.read_csv(OPT85)
 opt85 = opt85[opt85.year <= 2050]

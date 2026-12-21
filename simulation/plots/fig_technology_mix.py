@@ -6,7 +6,7 @@ Panel b: 2050 technology mix of adopters by income class, both models,
          as stacked bars side by side.
 
 Simulation side: output/detail_reference (reference case, seed 42).
-Optimization side: 2026-09-18 production run, residential categories only
+Optimization side: the reference run, residential categories only
 (SFH*, MFH*), dwellings weighted; capacity variants of a technology are
 merged (split_ac_75 -> split).
 
@@ -23,8 +23,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = ROOT
-SIM = ROOT / 'simulation' / 'output' / 'detail_reference'
-OPT = (ROOT / 'optimization' / 'output' / '2026-09-18_production'
+SIM = ROOT / 'results' / 'adoption_moderate'
+OPT = (ROOT / 'results' / 'optimum'
        / 'ICHEC_RCP45_none')
 OUT = ROOT / 'figures' / 'fig_mix.png'
 
@@ -55,11 +55,11 @@ def simplify(t):
 
 
 # ---- simulation reference -------------------------------------------------
-y = pd.read_csv(SIM / 'sim_yearly_results.csv')
+y = pd.read_csv(SIM / 'yearly_results.csv')
 r = y[y.year == 2050].iloc[0]
 sim_adopt = {inc: 100 * r[f'adoption_rate_{inc}'] for inc in INCOME}
 
-t = pd.read_csv(SIM / 'sim_tech_results.csv')
+t = pd.read_csv(SIM / 'technology_results.csv')
 t50 = t[t.year == 2050].copy()
 t50['tech_s'] = t50.tech.map(simplify)
 sim_mix = t50.groupby(['income', 'tech_s']).dwelling_units.sum().unstack(fill_value=0)

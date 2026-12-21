@@ -18,7 +18,7 @@ Two families, because the parameters are not the same kind of quantity:
 
 Usage from a driver script:
 
-    import simulation_zsp as sz
+    import adoption_model as sz
     import scenario_params as sp
     sp.apply(sz, 'gamma', 'x2')      # one parameter, one variant
     ...run...

@@ -13,7 +13,7 @@ import pandas as pd
 from pathlib import Path
 
 # Import ZSP data functions
-from data.zsp_data import (
+from data.tract_data import (
     load_zsp_data,
     select_test_zsps,
     find_adjacent_zsps,

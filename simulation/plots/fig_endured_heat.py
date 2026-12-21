@@ -28,15 +28,15 @@ plt.rcParams.update({
 
 
 def ensemble(folder):
-    fs = sorted(glob.glob(str(ROOT / 'simulation' / 'output' / folder
-                              / 'seed_*' / 'sim_yearly_results.csv')))
+    fs = sorted(glob.glob(str(ROOT / 'results' / folder
+                              / 'seed_*' / 'yearly_results.csv')))
     d = pd.concat([pd.read_csv(f) for f in fs])
     d = d[(d.year >= 2025) & (d.year <= 2050)]
     return d.groupby('year').mean(numeric_only=True).reset_index()
 
 
 def opt(scn):
-    d = pd.read_csv(ROOT / 'optimization' / 'output' / '2026-09-18_production'
+    d = pd.read_csv(ROOT / 'results' / 'optimum'
                     / scn / 'scenario_summary.csv')
     return d[d.year <= 2050]
 
@@ -46,8 +46,8 @@ def opt(scn):
 NOCOOL = {'RCP4.5': (6594, 8392), 'RCP8.5': (6594, 12659)}
 
 PANELS = [
-    ('RCP4.5', ensemble('ensemble'), opt('ICHEC_RCP45_none')),
-    ('RCP8.5', ensemble('ensemble_rcp85'), opt('MOHC_RCP85_none')),
+    ('RCP4.5', ensemble('adoption_moderate'), opt('ICHEC_RCP45_none')),
+    ('RCP8.5', ensemble('adoption_hot'), opt('MOHC_RCP85_none')),
 ]
 
 fig, axes = plt.subplots(1, 2, figsize=(12.5, 5.2), sharey=True)

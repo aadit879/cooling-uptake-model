@@ -21,7 +21,10 @@ RUN_PLOT = False          # Set False to skip plotting
 
 # Create timestamped output folder
 TIMESTAMP = datetime.now().strftime('%Y-%m-%d_%H%M')
-OUTPUT_DIR = os.path.join('output', TIMESTAMP)
+# Written to OPTIMUM_OUTPUT_DIR when set, so run.py can place the
+# results where the figure scripts look for them.
+OUTPUT_DIR = os.environ.get('OPTIMUM_OUTPUT_DIR') or os.path.join(
+    'output', TIMESTAMP)
 RESULTS_FILE = os.path.join(OUTPUT_DIR, 'adoption_results.csv')
 SUMMARY_FILE = os.path.join(OUTPUT_DIR, 'adoption_summary.csv')
 SUMMARY_AGG_FILE = os.path.join(OUTPUT_DIR, 'adoption_summary_aggregated.csv')

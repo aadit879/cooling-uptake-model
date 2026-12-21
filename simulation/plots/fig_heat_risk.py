@@ -21,6 +21,7 @@ Usage:  python plots/21_plot_vulnerability.py [batch_dir]
 """
 
 import sys
+import os
 from pathlib import Path
 
 import matplotlib
@@ -33,8 +34,11 @@ import pandas as pd
 import geopandas as gpd
 
 SIM_DIR = Path(__file__).parent.parent
-RISK_DIR = (SIM_DIR.parent / 'Data' / 'Socio_economic data'
-            / 'f94ed675e15cd06a93a069b465529b40' / 'Final_Results')
+ROOT = Path(__file__).resolve().parents[2]
+# Directory holding the heat risk geopackages, see docs/INPUT_SCHEMA.md
+RISK_DIR = Path(os.environ.get(
+    'HEAT_RISK_DIR',
+    SIM_DIR.parent / 'Data' / 'Socio_economic data'))
 
 INK, MUTED, SURFACE = '#1a1a1a', '#6b7280', '#fbfaf7'
 plt.rcParams.update({'figure.facecolor': SURFACE, 'savefig.facecolor': SURFACE,
@@ -46,8 +50,8 @@ SCEN_ALL = ['ICHEC_RCP45', 'MOHC_RCP85']
 
 def latest_batch():
     cands = [p for p in (SIM_DIR / 'output' / 'run_in').iterdir()
-             if (p / SCEN / 'sim_zsp_results.csv').exists()]
-    return max(cands, key=lambda p: (p / SCEN / 'sim_zsp_results.csv').stat().st_mtime)
+             if (p / SCEN / 'tract_results.csv').exists()]
+    return max(cands, key=lambda p: (p / SCEN / 'tract_results.csv').stat().st_mtime)
 
 
 def load_risk(name):
@@ -65,7 +69,7 @@ def main():
     risk19 = load_risk('Heat_Risk_2019_Vienna_4mapping.gpkg')
     risk50 = load_risk('Heat_Risk_2050_RCP45_SSP2_Vienna_4mapping.gpkg')
 
-    sim = pd.read_csv(batch / SCEN / 'sim_zsp_results.csv')
+    sim = pd.read_csv(batch / SCEN / 'tract_results.csv')
 
     # ----------------------------------------------------------- fig 21a
     s50 = sim[sim.year == 2050]
@@ -159,7 +163,7 @@ def main():
     w = w / w.mean()
     rows = []
     for scen in SCEN_ALL:
-        z = pd.read_csv(batch / scen / 'sim_zsp_results.csv')
+        z = pd.read_csv(batch / scen / 'tract_results.csv')
         z['noncooled'] = z.dwellings_total - z.dwellings_adopted
         z['w'] = z.zsp_id.map(w)
         z = z.dropna(subset=['w'])

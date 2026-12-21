@@ -12,3 +12,4 @@ Data/
 *.gpkg
 *.xlsx
 *.xls
+results/

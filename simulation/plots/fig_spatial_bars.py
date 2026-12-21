@@ -8,6 +8,7 @@ Usage:  python plots/fig_paper_spatial.py [batch_dir]
 """
 
 import sys
+import os
 from pathlib import Path
 
 import matplotlib
@@ -31,16 +32,19 @@ plt.rcParams.update({
 })
 
 BASE = Path(__file__).parent.parent.parent
-RISK = (BASE / 'Data' / 'Socio_economic data'
-        / 'f94ed675e15cd06a93a069b465529b40' / 'Final_Results'
-        / 'Heat_Risk_2019_Vienna_4mapping.gpkg')
+ROOT = Path(__file__).resolve().parents[2]
+# Tract heat risk classes, see docs/INPUT_SCHEMA.md.
+# Override the location with the HEAT_RISK_FILE environment variable.
+RISK = Path(os.environ.get(
+    'HEAT_RISK_FILE',
+    BASE / 'Data' / 'Socio_economic data' / 'heat_risk.gpkg'))
 COLORS = ['#2c7bb6', '#abd9e9', '#ffffbf', '#fdae61', '#d7191c']
 
 
 def main():
     batch = Path(sys.argv[1])
     risk = gpd.read_file(RISK)[['ZGEB_ID', 'HRI_Ave_RC']]
-    z = pd.read_csv(batch / 'ICHEC_RCP45' / 'sim_zsp_results.csv')
+    z = pd.read_csv(batch / 'ICHEC_RCP45' / 'tract_results.csv')
     d = z[z.year == 2050].merge(risk, left_on='zsp_id', right_on='ZGEB_ID')
     g = d.groupby('HRI_Ave_RC').agg(dw=('dwellings_total', 'sum'),
                                     ad=('dwellings_adopted', 'sum'))

@@ -5,6 +5,7 @@ ensemble mean of 15 runs. Panel b: additional relief of the targeted
 programme against the baseline, programme tracts only.
 """
 
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -21,9 +22,12 @@ plt.rcParams.update({
 })
 
 SIM = Path(__file__).parent.parent
-RISK = (SIM.parent / 'Data' / 'Socio_economic data'
-        / 'f94ed675e15cd06a93a069b465529b40' / 'Final_Results'
-        / 'Heat_Risk_2019_Vienna_4mapping.gpkg')
+ROOT = Path(__file__).resolve().parents[2]
+# Tract heat risk classes, see docs/INPUT_SCHEMA.md.
+# Override the location with the HEAT_RISK_FILE environment variable.
+RISK = Path(os.environ.get(
+    'HEAT_RISK_FILE',
+    SIM.parent / 'Data' / 'Socio_economic data' / 'heat_risk.gpkg'))
 
 
 def main():
@@ -31,7 +35,7 @@ def main():
 
     frames = []
     for i in range(1, 16):
-        z = pd.read_csv(SIM / f'output/ensemble/seed_{i}/sim_zsp_results.csv')
+        z = pd.read_csv(ROOT / f'results/adoption_moderate/seed_{i}/tract_results.csv')
         frames.append(z[z.year == 2050][['zsp_id', 'unmet_kh', 'dwellings_total',
                                          'dwellings_adopted', 'stock_portable_ac',
                                          'stock_split_ac', 'stock_heat_pump',
@@ -47,20 +51,20 @@ def main():
 
     def policy_kh(pol):
         frames = []
-        for f in sorted((SIM / f'output/policies/{pol}').glob('seed_*')):
-            z = pd.read_csv(f / 'sim_zsp_results.csv')
+        for f in sorted((ROOT / f'results/policies/{pol}').glob('seed_*')):
+            z = pd.read_csv(f / 'tract_results.csv')
             frames.append(z[z.year == 2050][['zsp_id', 'unmet_kh', 'dwellings_total']])
         g = pd.concat(frames).groupby('zsp_id').mean()
         return g.unmet_kh / g.dwellings_total
 
     frames = []
-    for f in sorted((SIM / 'output/policies/P5_targeted').glob('seed_*')):
-        z = pd.read_csv(f / 'sim_zsp_results.csv')
+    for f in sorted((ROOT / 'results/policies/targeted_programme').glob('seed_*')):
+        z = pd.read_csv(f / 'tract_results.csv')
         frames.append(z[z.year == 2050][['zsp_id', 'unmet_kh', 'dwellings_total']])
     gp = pd.concat(frames).groupby('zsp_id').mean()
     frames = []
     for i in range(1, 6):
-        z = pd.read_csv(SIM / f'output/ensemble/seed_{i}/sim_zsp_results.csv')
+        z = pd.read_csv(ROOT / f'results/adoption_moderate/seed_{i}/tract_results.csv')
         frames.append(z[z.year == 2050][['zsp_id', 'unmet_kh', 'dwellings_total']])
     g5 = pd.concat(frames).groupby('zsp_id').mean()
     targeted_relief = ((g5.unmet_kh / g5.dwellings_total)
@@ -68,7 +72,7 @@ def main():
     belt_ids = set(risk.loc[risk.HRI_Ave_RC >= 4, 'ZGEB_ID'])
 
     combined_relief = ((g5.unmet_kh / g5.dwellings_total)
-                       - policy_kh('P6_combined')) / 1000
+                       - policy_kh('combined_programme')) / 1000
 
     fig, axes = plt.subplots(1, 2, figsize=(17, 7.4))
 
@@ -100,7 +104,7 @@ def main():
         ax.text(-0.02, 1.06, tag, transform=ax.transAxes, fontsize=19,
                 fontweight='bold', va='bottom')
 
-    out = SIM / 'output/policies/fig_paper_policy_deltas.png'
+    out = ROOT / 'figures' / 'fig_policy_deltas.png'
     fig.tight_layout()
     fig.savefig(out, dpi=220, bbox_inches='tight')
     print('saved:', out)

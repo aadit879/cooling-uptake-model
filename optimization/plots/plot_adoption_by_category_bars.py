@@ -1,6 +1,6 @@
 """Horizontal bar chart: cooling adoption by building category, 2030/2050/2080.
 
-Data: 2026-09-18 production run (RCP4.5), adoption_summary.csv.
+Data: reference optimization run under the moderate climate.
 Residential bars in blue, non-residential in grey, sorted by 2050 value.
 
 Usage:  python plots/plot_adoption_by_category_bars.py  (from optimization/)
@@ -31,7 +31,7 @@ def short(cat):
             return v
     return cat[:30]
 
-df = pd.read_csv('output/2026-09-18_production/ICHEC_RCP45_none/adoption_summary.csv')
+df = pd.read_csv('../results/optimum/ICHEC_RCP45_none/adoption_summary.csv')
 df['name'] = df.building_category.map(short)
 df['res'] = df.building_category.str.startswith(('SFH', 'MFH'))
 df = df.sort_values('2050')
