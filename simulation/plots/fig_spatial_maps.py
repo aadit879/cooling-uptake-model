@@ -40,11 +40,13 @@ ENS = ROOT / 'results' / 'adoption_moderate'
 
 def main():
     geo = gpd.read_file(RISK)[['ZGEB_ID', 'HRI_Ave_RC', 'geometry']]
-    ens = pd.read_csv(ENS / 'ensemble_tract_2050.csv')
+    geo['ZGEB_ID'] = geo.ZGEB_ID.astype(str)
+    ens = pd.read_csv(ENS / 'ensemble_tract_2050.csv',
+                      dtype={'zsp_id': str})
 
     frames = []
     for sd in sorted(ENS.glob('seed_*')):
-        z = pd.read_csv(sd / 'tract_results.csv')
+        z = pd.read_csv(sd / 'tract_results.csv', dtype={'zsp_id': str})
         frames.append(z[z.year == 2050][['zsp_id', 'dwellings_adopted',
                                          'dwellings_total']])
     a = pd.concat(frames).groupby('zsp_id').mean()
@@ -96,7 +98,7 @@ def main():
         ax.text(0.01, 0.98, tag, transform=ax.transAxes, fontsize=19,
                 fontweight='bold', va='top')
 
-    out = ENS / 'fig_paper_spatial_maps.png'
+    out = ROOT / 'figures' / 'fig_spatial_maps.png'
     fig.tight_layout()
     fig.savefig(out, dpi=250, bbox_inches='tight')
     print('saved:', out)

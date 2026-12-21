@@ -28,18 +28,25 @@ RISK = Path(os.environ.get(
 def tract_kh(folders):
     frames = []
     for f in folders:
-        z = pd.read_csv(f / 'tract_results.csv')
+        z = pd.read_csv(f / 'tract_results.csv', dtype={'zsp_id': str})
         frames.append(z[z.year == 2050][['zsp_id', 'unmet_kh', 'dwellings_total']])
     g = pd.concat(frames).groupby('zsp_id').mean()
     return (g.unmet_kh / g.dwellings_total) / 1000
+
+
+def _seed_numbers():
+    """Seed numbers present in the reference run."""
+    base = ROOT / 'results' / 'adoption_moderate'
+    return sorted(int(p.name.split('_')[1])
+                  for p in base.glob('seed_*'))
 
 
 def main():
     geo = gpd.read_file(RISK)[['ZGEB_ID', 'geometry']]
 
     frames = []
-    for i in range(1, 16):
-        z = pd.read_csv(ROOT / f'results/adoption_moderate/seed_{i}/tract_results.csv')
+    for i in _seed_numbers():
+        z = pd.read_csv(ROOT / f'results/adoption_moderate/seed_{i}/tract_results.csv', dtype={'zsp_id': str})
         frames.append(z[z.year == 2050][['zsp_id', 'unmet_kh', 'dwellings_total',
                                          'dwellings_adopted', 'stock_portable_ac',
                                          'stock_split_ac', 'stock_heat_pump',
@@ -52,7 +59,7 @@ def main():
 
     maps = {
         'no adoption': (g.unmet_kh / (U + 0.5 * P).clip(lower=1e-9)) / 1000,
-        'baseline': tract_kh([ROOT / f'results/adoption_moderate/seed_{i}' for i in range(1, 16)]),
+        'baseline': tract_kh([ROOT / f'results/adoption_moderate/seed_{i}' for i in _seed_numbers()]),
         'targeted programme': tract_kh(sorted((ROOT / 'results/policies/targeted_programme').glob('seed_*'))),
     }
 
@@ -72,7 +79,7 @@ def main():
     cb.set_label('endured heat 2050 (1,000 Kh per dwelling)', fontsize=15)
     cb.ax.tick_params(labelsize=14)
 
-    out = SIM / 'output' / 'policies' / 'fig_paper_policy_maps.png'
+    out = ROOT / 'figures' / 'fig_policy_maps.png'
     fig.savefig(out, dpi=170, bbox_inches='tight')
     print('saved:', out)
 

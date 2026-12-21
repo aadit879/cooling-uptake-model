@@ -28,35 +28,53 @@ OUT = ROOT / 'figures' / 'fig_gap.png'
 BLUE, ORANGE, INK, MUTED = '#2166ac', '#e07a1f', '#1a1a1a', '#7a7f87'
 OBSERVED = {2012: 1.8, 2020: 5.3, 2022: 7.8, 2024: 10.0}
 
-sim = pd.read_csv(SERIES)
-sim45 = sim[sim.climate == 'RCP45']
+# The reference paths are the seed means of the two adoption runs.
+def _reference(folder):
+    f = ROOT / 'results' / folder / 'yearly_results.csv'
+    if not f.exists():
+        return None
+    d = pd.read_csv(f)
+    rate = ('dwelling_adoption_rate' if 'dwelling_adoption_rate' in d.columns
+            else 'adoption_rate')
+    return pd.DataFrame({'year': d.year, 'rate_pct': 100 * d[rate]})
 
-# behavioural space: min/max across all scenario/ramp combinations per year
-band = sim.groupby('year').rate_pct.agg(['min', 'max']).reset_index()
 
-# reference case
-ref = sim45[(sim45.scenario == 'all x2') & (sim45.lambda_ramp == 2)]
-ref85 = sim[(sim.scenario == 'all x2') & (sim.lambda_ramp == 2)
-            & (sim.climate == 'RCP85')]
+ref = _reference('adoption_moderate')
+ref85 = _reference('adoption_hot')
+if ref is None:
+    raise SystemExit('No adoption results found. Run: python run.py adoption')
+
+# The band needs the scenario grid from `run.py range`. Without it the figure
+# is drawn without the band.
+sim = pd.read_csv(SERIES) if SERIES.exists() else None
+if sim is None:
+    print('no behavioural range found, drawing the figure without the band')
+band = (sim.groupby('year').rate_pct.agg(['min', 'max']).reset_index()
+        if sim is not None else None)
 
 opt = pd.read_csv(OPT)
 opt = opt[opt.year <= 2050]
 OPT85 = (ROOT / 'results' / 'optimum'
          / 'MOHC_RCP85_none' / 'scenario_summary.csv')
-opt85 = pd.read_csv(OPT85)
-opt85 = opt85[opt85.year <= 2050]
+opt85 = pd.read_csv(OPT85) if OPT85.exists() else None
+if opt85 is not None:
+    opt85 = opt85[opt85.year <= 2050]
 
 fig, ax = plt.subplots(figsize=(10.5, 6))
-ax.fill_between(band.year, band['min'], band['max'], color=MUTED, alpha=0.18,
-                label='explorative scenario space (50 cases)')
+if band is not None:
+    ax.fill_between(band.year, band['min'], band['max'], color=MUTED,
+                    alpha=0.18,
+                    label='explorative scenario space (50 cases)')
 ax.plot(ref.year, ref.rate_pct, color='#5fa8a0', lw=3,
         label='explorative, RCP4.5')
-ax.plot(ref85.year, ref85.rate_pct, color='#5fa8a0', lw=1.5, ls='--', alpha=0.7,
-        label='explorative, RCP8.5')
+if ref85 is not None:
+    ax.plot(ref85.year, ref85.rate_pct, color='#5fa8a0', lw=1.5, ls='--',
+            alpha=0.7, label='explorative, RCP8.5')
 ax.plot(opt.year, opt.adoption_pct_dwellings, color='#006699', lw=2.6, ls=(0, (6, 3)),
         label='normative, RCP4.5')
-ax.plot(opt85.year, opt85.adoption_pct_dwellings, color='#006699', lw=1.5, ls='--',
-        alpha=0.7, label='normative, RCP8.5')
+if opt85 is not None:
+    ax.plot(opt85.year, opt85.adoption_pct_dwellings, color='#006699',
+            lw=1.5, ls='--', alpha=0.7, label='normative, RCP8.5')
 ax.scatter(list(OBSERVED), list(OBSERVED.values()), s=48, color=INK, zorder=5,
            label='observed ownership')
 ax.axvline(2025, color=MUTED, lw=0.9, ls=':')

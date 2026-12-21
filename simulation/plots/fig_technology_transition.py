@@ -2,7 +2,7 @@
 
 Normative: active dwellings per technology from adoption_results.csv.
 Explorative: dwelling_units per technology from technology_results.csv
-(detail_reference run).
+(the reference run).
 Capacity variants merged; stacked areas in percent of the installed stock.
 """
 import sys
@@ -41,7 +41,8 @@ opt = d.groupby(['year', 'base']).dw.sum().unstack(fill_value=0)
 opt = opt.div(opt.sum(axis=1), axis=0) * 100
 
 # ---- explorative --------------------------------------------------------
-e = pd.read_csv(ROOT / 'simulation/output/detail_reference/technology_results.csv')
+e = pd.read_csv(ROOT / 'results' / 'adoption_moderate'
+                 / 'technology_results.csv')
 e = e[(e.year >= 2010) & (e.year <= 2050)].copy()
 e['base'] = e.tech.map({'portable_ac': 'portable', 'split_ac': 'split',
                         'heat_pump': 'heat pump', 'central_cooling': 'central'})

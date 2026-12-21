@@ -4,7 +4,7 @@ Dwelling weighted adoption rate in 2050 per heat risk class of the
 Friesenecker et al. index (class 5 = most vulnerable). Class means over
 hundreds of tracts are robust to the single seed noise of tract values.
 
-Usage:  python plots/fig_paper_spatial.py [batch_dir]
+Usage:  python run.py figures
 """
 
 import sys
@@ -42,9 +42,11 @@ COLORS = ['#2c7bb6', '#abd9e9', '#ffffbf', '#fdae61', '#d7191c']
 
 
 def main():
-    batch = Path(sys.argv[1])
     risk = gpd.read_file(RISK)[['ZGEB_ID', 'HRI_Ave_RC']]
-    z = pd.read_csv(batch / 'ICHEC_RCP45' / 'tract_results.csv')
+    risk['ZGEB_ID'] = risk.ZGEB_ID.astype(str)
+    z = pd.read_csv(ROOT / 'results' / 'adoption_moderate'
+                    / 'tract_results.csv',
+                    dtype={'zsp_id': str})
     d = z[z.year == 2050].merge(risk, left_on='zsp_id', right_on='ZGEB_ID')
     g = d.groupby('HRI_Ave_RC').agg(dw=('dwellings_total', 'sum'),
                                     ad=('dwellings_adopted', 'sum'))
@@ -66,7 +68,7 @@ def main():
     ax.grid(axis='y', color='#e6e6e6', lw=0.9)
     ax.set_axisbelow(True)
 
-    out = batch / 'plots' / 'fig_paper_spatial.png'
+    out = ROOT / 'figures' / 'fig_spatial.png'
     fig.tight_layout()
     fig.savefig(out, dpi=300)
     print('saved:', out)

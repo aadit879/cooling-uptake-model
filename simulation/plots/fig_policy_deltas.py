@@ -30,12 +30,20 @@ RISK = Path(os.environ.get(
     SIM.parent / 'Data' / 'Socio_economic data' / 'heat_risk.gpkg'))
 
 
+def _seed_numbers():
+    """Seed numbers present in the reference run."""
+    base = ROOT / 'results' / 'adoption_moderate'
+    return sorted(int(p.name.split('_')[1])
+                  for p in base.glob('seed_*'))
+
+
 def main():
     risk = gpd.read_file(RISK)[['ZGEB_ID', 'HRI_Ave_RC', 'geometry']]
+    risk['ZGEB_ID'] = risk.ZGEB_ID.astype(str)
 
     frames = []
-    for i in range(1, 16):
-        z = pd.read_csv(ROOT / f'results/adoption_moderate/seed_{i}/tract_results.csv')
+    for i in _seed_numbers():
+        z = pd.read_csv(ROOT / f'results/adoption_moderate/seed_{i}/tract_results.csv', dtype={'zsp_id': str})
         frames.append(z[z.year == 2050][['zsp_id', 'unmet_kh', 'dwellings_total',
                                          'dwellings_adopted', 'stock_portable_ac',
                                          'stock_split_ac', 'stock_heat_pump',
@@ -52,19 +60,19 @@ def main():
     def policy_kh(pol):
         frames = []
         for f in sorted((ROOT / f'results/policies/{pol}').glob('seed_*')):
-            z = pd.read_csv(f / 'tract_results.csv')
+            z = pd.read_csv(f / 'tract_results.csv', dtype={'zsp_id': str})
             frames.append(z[z.year == 2050][['zsp_id', 'unmet_kh', 'dwellings_total']])
         g = pd.concat(frames).groupby('zsp_id').mean()
         return g.unmet_kh / g.dwellings_total
 
     frames = []
     for f in sorted((ROOT / 'results/policies/targeted_programme').glob('seed_*')):
-        z = pd.read_csv(f / 'tract_results.csv')
+        z = pd.read_csv(f / 'tract_results.csv', dtype={'zsp_id': str})
         frames.append(z[z.year == 2050][['zsp_id', 'unmet_kh', 'dwellings_total']])
     gp = pd.concat(frames).groupby('zsp_id').mean()
     frames = []
-    for i in range(1, 6):
-        z = pd.read_csv(ROOT / f'results/adoption_moderate/seed_{i}/tract_results.csv')
+    for i in _seed_numbers():
+        z = pd.read_csv(ROOT / f'results/adoption_moderate/seed_{i}/tract_results.csv', dtype={'zsp_id': str})
         frames.append(z[z.year == 2050][['zsp_id', 'unmet_kh', 'dwellings_total']])
     g5 = pd.concat(frames).groupby('zsp_id').mean()
     targeted_relief = ((g5.unmet_kh / g5.dwellings_total)

@@ -16,7 +16,9 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 BTYPES = ['SFH', 'MFH_small', 'MFH_large']
-AGE_BANDS = ['pre1945', '1945_1980', '1981_2000', 'post2000']
+# Dirichlet weights over pre 1981, 1981 to 2000 and post 2000.
+# Multi family stock is older than single family stock in Vienna.
+AGE_WEIGHTS = {'SFH': (4.0, 3.0, 3.0), 'MFH': (6.0, 2.0, 2.0)}
 
 
 def tract_table(n_tracts, rng):
@@ -74,11 +76,21 @@ def dwelling_factors(tracts, rng):
 
 
 def age_shares(tracts, rng):
-    """Construction period shares per tract, summing to one."""
-    w = rng.dirichlet([3, 3, 2, 2], len(tracts)).round(3)
-    df = pd.DataFrame(w, columns=AGE_BANDS)
-    df.insert(0, 'ZGEB_ID', tracts.ZGEB_ID.to_numpy())
-    return df
+    """Construction period shares per tract and building group.
+
+    One row per tract and per group, single family or multi family, with the
+    three period shares summing to one.
+    """
+    rows = []
+    for tid in tracts.ZGEB_ID:
+        for group in ('SFH', 'MFH'):
+            w = rng.dirichlet(AGE_WEIGHTS[group])
+            rows.append({'ZGEB_ID': tid, 'btype2': group,
+                         'pre1981': round(w[0], 3),
+                         '1981_2000': round(w[1], 3),
+                         'post2000': round(1 - round(w[0], 3)
+                                           - round(w[1], 3), 3)})
+    return pd.DataFrame(rows)
 
 
 def tenure_table(tracts, rng):
@@ -138,15 +150,20 @@ def tract_layer(tracts, rng, path):
 
 
 def income_shares(tracts, rng, path):
-    """Income class shares per tract, summing to one."""
-    low = tracts.pN_NetIncLow_19.to_numpy()
-    rest = 1.0 - low
+    """Income class shares per tract, in percent, summing to 100.
+
+    Column names follow the register extract the model reads.
+    """
+    low = tracts.pN_NetIncLow_19.to_numpy() * 100.0
+    rest = 100.0 - low
     high_of_rest = np.clip(rng.normal(0.35, 0.12, len(tracts)), 0.05, 0.8)
+    mid = rest * (1 - high_of_rest)
+    high = rest * high_of_rest
     pd.DataFrame({
-        'ZGEB_ID': tracts.ZGEB_ID.to_numpy(),
-        'share_low': low.round(3),
-        'share_mid': (rest * (1 - high_of_rest)).round(3),
-        'share_high': (rest * high_of_rest).round(3),
+        'shp19_id': tracts.ZGEB_ID.astype(int).to_numpy(),
+        'pLowInc': low.round(2),
+        'pMedInc': mid.round(2),
+        'pHighInc': (100.0 - low.round(2) - mid.round(2)).round(2),
     }).to_excel(path, index=False)
 
 
@@ -160,6 +177,93 @@ def risk_layer(tracts, rng, path):
                             'HRI_Ave_RC': cls},
                            geometry=_squares(len(tracts)), crs='EPSG:31256')
     gdf.to_file(path, driver='GPKG')
+
+
+# Building categories of the thermal model, four residential and four other
+CATEGORIES = [
+    ('SFHdh', 1.5, 140.0),
+    ('SFHsdh', 1.5, 120.0),
+    ('MFH_1_Mehrfamilienwohngebaeude_klein', 9.0, 700.0),
+    ('MFH_2_Mehrfamilienwohngebaeude_grosz', 42.6, 3200.0),
+    ('Office', 1.0, 2500.0),
+    ('Trade', 1.0, 1800.0),
+    ('Education', 1.0, 2200.0),
+    ('Health', 1.0, 3000.0),
+]
+PERIODS = [(1900, 1944), (1945, 1980), (1981, 2000), (2001, 2020)]
+# Warming between the climate periods, as a multiplier on the present day load
+PERIOD_FACTOR = {'present': 1.0, '2050': 1.8, '2080': 2.6}
+
+
+def thermal_tables(rng, root, climate_models=('ICHEC_RCP45', 'ICHEC_RCP85', 'MOHC_RCP85')):
+    """Archetype properties and thermal model results per climate period.
+
+    Writes the archetype table once and, for every climate model and period, a
+    summary with and without cooling. One row per archetype, so eight
+    categories times four construction periods gives 32 archetypes against the
+    80 of the published runs.
+    """
+    base = root / '5RC' / 'Cooling' / 'projects'
+    inp = base / 'AUT_2020_cooling' / 'input'
+    inp.mkdir(parents=True, exist_ok=True)
+
+    rows, bid = [], 1
+    for name, _dw, area in CATEGORIES:
+        for start, end in PERIODS:
+            # older buildings are leakier, so they overheat more
+            leak = {1900: 1.35, 1945: 1.20, 1981: 1.00, 2001: 0.85}[start]
+            rows.append({
+                'ID_Building': bid,
+                'building_category': name,
+                'number_of_buildings': int(rng.integers(2000, 40000)),
+                'construction_period_start': start,
+                'construction_period_end': end,
+                'floor_area_m2': area,
+                'leak': leak,
+            })
+            bid += 1
+    arch = pd.DataFrame(rows)
+    arch.drop(columns=['leak']).to_csv(
+        inp / 'OperationScenario_Component_Building.csv', index=False)
+
+    def summary(period, cooled):
+        f = PERIOD_FACTOR[period]
+        peak = (arch.floor_area_m2 * 0.035 * arch.leak).round(2)
+        hours = (180 * f * arch.leak).round(0)
+        kwh = (peak * hours * 0.45).round(0)
+        d = pd.DataFrame({
+            'building_id': arch.ID_Building,
+            'floor_area_m2': arch.floor_area_m2,
+            'peak_cooling_kW': peak,
+            'hours_with_cooling': hours,
+        })
+        if cooled:
+            # a system covering the full peak leaves nothing unmet, smaller
+            # systems leave progressively more
+            d['overheating_hours'] = 0.0
+            for cap, unmet in ((100, 0.0), (75, 0.12), (50, 0.35),
+                               (25, 0.65)):
+                d['hours_unmet_by_{}'.format(cap)] = (hours * unmet).round(0)
+                d['kh_unmet_by_{}'.format(cap)] = (hours * unmet * 2.5
+                                                   ).round(0)
+                d['cooling_kwh_by_{}'.format(cap)] = (
+                    kwh * (1 - unmet)).round(0)
+        else:
+            # without cooling every hour above the comfort limit is endured
+            d['overheating_hours'] = hours
+            d['overheating_kh'] = (hours * 2.5 * arch.leak).round(0)
+        return d
+
+    for model in climate_models:
+        for period in PERIOD_FACTOR:
+            for project, cooled in (('AUT_2020_cooling', True),
+                                    ('AUT_2020_Nocooling', False)):
+                out = base / project / 'output_vienna' / '{}_{}'.format(
+                    model, period)
+                out.mkdir(parents=True, exist_ok=True)
+                summary(period, cooled).to_csv(out / 'cooling_summary.csv',
+                                               index=False)
+    return len(arch)
 
 
 def main():
@@ -201,12 +305,21 @@ def main():
     print(f'  {income_dir / "Data_4_aadit_Housing_140926.xlsx"}')
 
     risk_layer(tracts, rng, soc / 'heat_risk.gpkg')
+    # the heat risk figure compares two years, under their published names
+    risk_layer(tracts, rng, soc / 'Heat_Risk_2019_Vienna_4mapping.gpkg')
+    risk_layer(tracts, rng,
+               soc / 'Heat_Risk_2050_RCP45_SSP2_Vienna_4mapping.gpkg')
     print(f'  {soc / "heat_risk.gpkg"}')
 
     # buildings per tract, used by the optimization to rescale the stock
     tracts[['ZGEB_ID'] + BTYPES].to_csv(geo / 'buildings_per_zsp.csv',
                                        index=False)
     print(f'  {geo / "buildings_per_zsp.csv"}')
+
+    n = thermal_tables(rng, ROOT)
+    print(f'  {ROOT / "5RC"}  ({n} archetypes, two climate models, '
+          f'three periods)')
+
     print('\nSynthetic inputs written. These are not Vienna.')
 
 

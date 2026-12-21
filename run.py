@@ -111,6 +111,69 @@ def _run_seeds(model, out_dir, seeds, label):
         print('{} seed {}: written to {}'.format(label, seed, out))
 
 
+def _mean_over_seeds(run_dir):
+    """Average the per seed result files of one run into the run directory.
+
+    The figures read the mean, the individual seeds stay where they are.
+    """
+    import pandas as pd
+    seeds = sorted(run_dir.glob('seed_*'))
+    if not seeds:
+        return
+    for name, keys in (('yearly_results.csv', ['year']),
+                       ('tract_results.csv', ['year', 'zsp_id']),
+                       ('technology_results.csv', None)):
+        frames = [pd.read_csv(s / name, dtype={'zsp_id': str})
+                  for s in seeds if (s / name).exists()]
+        if not frames:
+            continue
+        df = pd.concat(frames)
+        if keys is None:
+            keys = [c for c in df.columns if df[c].dtype == object
+                    or c == 'year']
+        df = df.groupby(keys, as_index=False).mean(numeric_only=True)
+        df.to_csv(run_dir / name, index=False)
+    # the tract map of the final year, used by the spatial figures
+    tract = run_dir / 'tract_results.csv'
+    if tract.exists():
+        df = pd.read_csv(tract, dtype={'zsp_id': str})
+        last = df[df.year == df.year.max()].copy()
+        # adoption rate per tract in percent, used by the spatial figures
+        last['adoption_mean'] = (100 * last.dwellings_adopted
+                                 / last.dwellings_total.clip(lower=1))
+        # share of the installed units that are portable, in percent
+        stock_cols = [c for c in last.columns if c.startswith('stock_')]
+        if 'stock_portable_ac' in stock_cols:
+            total = last[stock_cols].sum(axis=1).clip(lower=1e-9)
+            last['portable_share'] = 100 * last.stock_portable_ac / total
+        last.to_csv(run_dir / 'ensemble_tract_2050.csv', index=False)
+    print('averaged', len(seeds), 'seeds in', run_dir)
+
+
+def _policy_comparison(policies_dir):
+    """One row per scenario: adoption, endured heat and the portable share."""
+    import pandas as pd
+    rows = {}
+    for name in ['base'] + list(POLICIES):
+        src = (ROOT / 'results' / 'adoption_moderate' if name == 'base'
+               else policies_dir / name)
+        f = src / 'yearly_results.csv'
+        if not f.exists():
+            continue
+        d = pd.read_csv(f)
+        d = d[d.year == d.year.max()].iloc[0]
+        rows[name] = {
+            'adopt': 100 * d.get('dwelling_adoption_rate', d.get(
+                'adoption_rate', float('nan'))),
+            'kh': d.get('unmet_kh_total', float('nan')),
+            'electricity_gwh': d.get('electricity_gwh', float('nan')),
+        }
+    if rows:
+        out = policies_dir / 'policy_comparison_2050.csv'
+        pd.DataFrame(rows).T.to_csv(out)
+        print('wrote', out)
+
+
 def vulnerable_tracts():
     """Tracts in the two highest heat risk classes."""
     if not HEAT_RISK_FILE.exists():
@@ -133,6 +196,7 @@ def cmd_adoption(args):
     out = ROOT / 'results' / ('adoption_' + args.climate)
     _run_seeds(model, out, range(1, args.seeds + 1),
                'adoption ' + args.climate)
+    _mean_over_seeds(out)
     print('\nDone:', out)
 
 
@@ -147,8 +211,10 @@ def cmd_policies(args):
         settings['CLIMATE_SCENARIO'] = CLIMATE[args.climate]
         settings['DISCOMFORT_CLIMATE_FILTER'] = None
         _apply(model, settings)
-        _run_seeds(model, ROOT / 'results' / 'policies' / name,
-                   range(1, args.seeds + 1), name)
+        run_dir = ROOT / 'results' / 'policies' / name
+        _run_seeds(model, run_dir, range(1, args.seeds + 1), name)
+        _mean_over_seeds(run_dir)
+    _policy_comparison(ROOT / 'results' / 'policies')
     print('\nDone:', ROOT / 'results' / 'policies')
 
 
@@ -157,20 +223,29 @@ OPTIMUM_CLIMATE = {'moderate': 'ICHEC_RCP45', 'hot': 'MOHC_RCP85'}
 
 
 def cmd_optimum(args):
+    """The least cost pathway, with endogenous learning."""
     climate = OPTIMUM_CLIMATE[args.climate]
-    out = ROOT / 'results' / 'optimum' / (climate + '_' + args.passive)
+    out = ROOT / 'results' / 'optimum'
     out.mkdir(parents=True, exist_ok=True)
     os.environ['CLIMATE_MODEL'] = climate
     os.environ['PASSIVE_SCENARIO'] = args.passive
-    os.environ['OPTIMUM_OUTPUT_DIR'] = str(out)
-    print('writing to', out)
-    sys.argv = ['main.py']
-    runpy.run_path(str(ROOT / 'optimization' / 'main.py'),
+    os.environ['OPTIMUM_OUTPUT_ROOT'] = str(out)
+    os.environ['OPTIMUM_OUTPUT_DIR'] = str(out / (climate + '_' + args.passive))
+    print('writing to', out / (climate + '_' + args.passive))
+    # the optimization imports its own packages by bare name
+    sys.path.insert(0, str(ROOT / 'optimization'))
+    sys.argv = ['run_with_learning.py']
+    runpy.run_path(str(ROOT / 'optimization' / 'run_with_learning.py'),
                    run_name='__main__')
 
 
 def cmd_range(args):
-    """The spread the behavioural model can produce, 25 settings x 2 climates."""
+    """The spread the model can produce, 25 settings under two climates.
+
+    Fifty runs in total, so this takes well over an hour. Pass --blocks to run
+    only part of the grid.
+    """
+    sys.argv = ['behavioural_range.py'] + list(args.blocks or [])
     runpy.run_path(str(ROOT / 'simulation' / 'behavioural_range.py'),
                    run_name='__main__')
 
@@ -183,7 +258,7 @@ def cmd_calibrate(args):
 FIGURES = ['fig_adoption_gap', 'fig_technology_mix',
            'fig_technology_transition', 'fig_endured_heat',
            'fig_spatial_bars', 'fig_spatial_maps', 'fig_policy_plane',
-           'fig_policy_deltas', 'fig_policy_maps', 'fig_heat_risk']
+           'fig_policy_deltas', 'fig_policy_maps']
 
 
 def cmd_figures(args):
@@ -224,6 +299,8 @@ def main():
 
     p = sub.add_parser('range', help='the spread the behavioural model can '
                                      'produce, 25 settings under two climates')
+    p.add_argument('--blocks', nargs='*', choices=list('ABCDE'),
+                   help='run only part of the grid, default all of it')
     p.set_defaults(func=cmd_range)
 
     p = sub.add_parser('calibrate', help='refit the two fitted parameters')

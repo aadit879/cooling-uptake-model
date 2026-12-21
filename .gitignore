@@ -11,3 +11,9 @@ optimization/output/
 /Data/
 /Geodaten/
 *.gpkg
+
+# Synthetic thermal model tables, written by tools/make_synthetic_inputs.py
+/5RC/
+
+# Calibration sweep output
+simulation/calibration/*_results.csv
