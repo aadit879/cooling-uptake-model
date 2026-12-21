@@ -12,7 +12,7 @@ authors:
   - family-names: Friesenecker
     given-names: Michael
 license: MIT
-repository-code:
+repository-code: https://github.com/aadit879/cooling-uptake-model
 preferred-citation:
   type: article
   title: The gap between cost optimal and behavioural uptake of residential cooling in Vienna

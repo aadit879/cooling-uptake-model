@@ -18,7 +18,7 @@ barriers to adoption rather than a difference in assumptions.
 ## Installation
 
 ```
-git clone <this repository>
+git clone https://github.com/aadit879/cooling-uptake-model.git
 cd cooling-uptake-model
 pip install -r requirements.txt
 ```
