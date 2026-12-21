@@ -394,9 +394,8 @@ CLIMATE_SCENARIO = 'RCP45'  # 'RCP45' or 'RCP85'
 # Citywide mean of HD_Hist_2019 over all tracts (Data/Socio_economic data/
 # vienna_zsp_merged.gpkg). Used ONLY to turn the tract value into a ratio.
 #
-# WHY (fixed 2026-10-13, review finding 1): HD_Hist_2019 is NOT the year 2019.
-# Michael Friesenecker's codebook calls it "Average Annual Number of Heat
-# Days" - a multi-year average. Proof in the data: HD_Hist_2011 = 23.08 and
+# HD_Hist_2019 is not the year 2019. The codebook of the source dataset calls
+# it the average annual number of heat days, so it is a multi year average. Proof in the data: HD_Hist_2011 = 23.08 and
 # HD_Hist_2019 = 23.18, while the observed Hohe Warte counts for those two
 # years were 18 and 38. A cool summer and a hot summer cannot give the same
 # number; only an average over many years can.
