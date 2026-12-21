@@ -4,10 +4,10 @@
 
 Writes into <batch>/plots/:
   adoption_single_climate.png   one climate, no-passive vs passive, observed points,
-                                day-one gap annotated        -> presentation candidate
+                                day-one gap annotated
   adoption_all_climates.png     3 panels x 5 scenarios       -> paper / appendix
   adoption_climate_band.png     no-passive only, band across climate models
-                                                             -> presentation candidate
+                                                     
 """
 
 import os

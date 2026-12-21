@@ -245,7 +245,7 @@ def portable_fallback_weight(income, ownership, consent=False, year=None):
 def permission_conditional_shares(prefs, ownership, consent=False, year=None):
     """Technology mix among the NON-FORCED adopters of a cohort, i.e. the
     preference mix with every permission-requiring technology weighted by
-    the tenure ceiling (fix 2026-10-22, review finding 6).
+    the tenure ceiling.
 
     The adopter pool is composed of (a) portable-preferrers, who need no
     consent, (b) fixed-install intenders who got landlord consent - a
@@ -578,11 +578,10 @@ CAPEX_TRAJECTORY = {
     'heat_pump':   {2025: 4400, 2030: 2722, 2035: 2227, 2040: 2018, 2045: 1818, 2050: 1684},
 }
 
-# The optimizer's heat-pump decline (-3.8%/yr) is a known artifact of the
-# 5,000-unit cumulative-production baseline in learning_curve.py (documented
-# in jrc-cooling/docs/task3_assumptions_log.md, P2b action item). Until that
-# is fixed, cap the HP price decline at the literature value of -2%/yr
-# (Weiss et al. learning rate, annualized - see the same log, entry #1).
+# The heat pump price decline produced by the optimization is steeper than the
+# literature supports, because it follows from the assumed cumulative
+# production baseline in learning_curve.py. It is therefore capped at the
+# annualised literature learning rate of 2 percent a year.
 HP_MAX_ANNUAL_DECLINE = 0.02
 
 # How strongly a price drop raises PBC: multiplier 1 + s*(1 - price_index).
@@ -653,15 +652,9 @@ LOGIT_TECHS = ('portable_ac', 'split_ac', 'heat_pump')
 # turnover (TECH_LIFETIME above), which also matches the optimization's
 # TECHNOLOGIES lifetimes (10 / 15 / 20).
 #
-# BUG FIXED 2026-10-13 (review finding 2): the Option B commit e7afc33
-# redefined TECH_LIFETIME here as {portable 8, split 15, heat_pump 18}. Being
-# later in the file it SHADOWED the real dict, so check_expirations silently
-# used 8 and 18 instead of 10 and 20, and central_cooling - absent from the
-# duplicate - fell through to the .get(tech, 10) default instead of its
-# documented 20 years. Equipment turnover was therefore wrong in every year
-# including the hindcast: central plants renewed twice as often as intended,
-# and the 2005 seed portables expired in 2013, inside the calibration window
-# that apply_initial_stock was explicitly designed to keep clear of.
+# There must be exactly one lifetime table. A second definition later in the
+# file would shadow this one and silently change equipment turnover in every
+# year, including the calibration period.
 
 # Seasonal efficiency (kWh cooling per kWh electricity). Portable is a
 # single-duct unit - the exhaust pulls warm outside air back in, hence the
@@ -1630,12 +1623,8 @@ def cohort_electricity_kwh(hot_days, btype, archetype, year, tech_units,
     """Cooling electricity (kWh/yr) of a cohort: for each technology,
     buildings holding it x 5RC thermal demand per building / COP.
     tech_units maps technology -> number of BUILDINGS. Computed entirely at
-    building level (fix 2026-10-22, review finding 18: the old version
-    divided the per-building demand by the FIXED 5RC archetype dwelling
-    count while the caller multiplied units by the TRACT's register-based
-    factor - two different numbers, so the intended cancellation failed and
-    citywide electricity was overstated ~20%, tracts up to +/-90%).
-    Reporting only."""
+    building level, since mixing the archetype dwelling count with the tract
+    level factor would double count. Reporting only."""
     sets = _load_cooling_curves()
     age = _ARCH_AGE.get(archetype.split('_', 1)[1] if '_' in archetype else '')
     key = (btype if btype in ('MFH_small', 'MFH_large') else 'SFH', age)
@@ -1725,8 +1714,7 @@ def calculate_attitude(hot_days, comfort_level='mid', year=None,
         # sits on the adoption probability instead.
         return attitude
     if ATTITUDE_SOFT_CAP:
-        # TEST 2026-10-22 (review finding 16): saturating bound instead of the
-        # hard cut. min(x, 1) discards everything above 1.0, which by 2050
+        # A saturating bound instead of a hard cut. min(x, 1) discards everything above 1.0, which by 2050
         # erases the difference between 38 and 53 hot days - at the corrected
         # climate levels most cohorts sit above the cap in BOTH scenarios, so
         # scenario separation on adoption collapses to noise (-0.13 pp).
@@ -1930,7 +1918,7 @@ def check_expirations(cohorts, year):
             for tech, count in list(tech_counts.items()):
                 lifetime = TECH_LIFETIME[tech]   # KeyError is correct here:
                 # a technology with no declared lifetime must not silently
-                # inherit a default (see review finding 2)
+                # inherit a default
                 if year - adopt_year >= lifetime:
                     # These expire
                     if tech == 'central_cooling':

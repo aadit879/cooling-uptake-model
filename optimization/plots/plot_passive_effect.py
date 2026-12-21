@@ -4,7 +4,7 @@
 
 Writes into <batch>/plots/:
   passive_cost_stacked.png     stacked cost bars per scenario (+ % vs no passive)
-  passive_savings_bars.png     savings by cost component, horizontal  -> presentation candidate
+  passive_savings_bars.png     savings by cost component, horizontal
   passive_savings_climates.png savings across the three climate models -> robustness
 """
 
