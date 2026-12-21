@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+output/
+data/
+*.gpkg
+*.xlsx
+*.xls
+*.csv
