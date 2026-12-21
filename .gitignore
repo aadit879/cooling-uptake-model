@@ -1,8 +1,9 @@
 __pycache__/
 *.pyc
+
+# Model output and local input copies
 output/
-data/
+input/
 *.gpkg
 *.xlsx
 *.xls
-*.csv
