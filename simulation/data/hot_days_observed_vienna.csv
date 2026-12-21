@@ -1,0 +1,36 @@
+# Observed hot days (Hitzetage, Tmax >= 30 C) per year, station Wien Hohe Warte
+# (GeoSphere Austria station 105, Doebling, 198-203 m). Collected 2026-08-19.
+#
+# PRIMARY SOURCE (reproducible query, all years):
+#   GeoSphere Austria Data Hub, dataset klima-v2-1y, parameter tage_tropen
+#   ("Tage mit Lufttemperaturmaximalwert >= 30 C" - the standard Hitzetage
+#   definition despite the parameter name; not Tropennaechte Tmin >= 20 C):
+#   https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1y?parameters=tage_tropen&station_ids=105&start=2010-01-01&end=2025-12-31&output_format=csv
+# CROSS-CHECK 1 (2010-2024, all values identical):
+#   Stadt Wien, Klimatologische Kenntage: https://www.wien.gv.at/statistik/eis-hitze-tage
+#   (station attribution: https://www.wien.gv.at/statistik/wetter)
+# CROSS-CHECK 2 (2015, 2024):
+#   GeoSphere Klimabilanz Jahr 2024 press PDF: "Wien-Hohe Warte: 45 Hitzetage
+#   2024, alter Rekord 42 aus dem Jahr 2015":
+#   https://www.geosphere.at/de/dokumente/news/geosphere_klimabilanz_jahr_241219_final.pdf
+#
+# CAVEATS: values are Hohe Warte; the urban station Wien Innere Stadt runs
+# distinctly higher (52 vs 45 in 2024) - do not mix stations. 2025 rests on
+# the API alone (no station table in the 2025 Klimabilanz press release).
+year,hot_days
+2010,15
+2011,18
+2012,31
+2013,26
+2014,13
+2015,42
+2016,20
+2017,38
+2018,37
+2019,38
+2020,21
+2021,24
+2022,31
+2023,32
+2024,45
+2025,27
