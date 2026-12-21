@@ -1,0 +1,10 @@
+# Versions used to produce the published results
+pandas==2.2.3
+numpy==2.1.3
+geopandas==1.1.1
+matplotlib==3.10.0
+scipy==1.15.3
+pyomo==6.9.5
+openpyxl
+# The optimization needs a solver. GLPK was used here and is installed
+# separately, for example with: conda install -c conda-forge glpk

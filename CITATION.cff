@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: If you use this software, please cite both the software and the paper.
+title: Cooling uptake model for the Viennese residential stock
+authors:
+  - family-names: Malla
+    given-names: Aadit
+    affiliation: Energy System Economics Lab, Technische Universitaet Wien
+    orcid:
+  - family-names: Kranzl
+    given-names: Lukas
+    affiliation: Energy System Economics Lab, Technische Universitaet Wien
+  - family-names: Friesenecker
+    given-names: Michael
+license: MIT
+repository-code:
+preferred-citation:
+  type: article
+  title: The gap between cost optimal and behavioural uptake of residential cooling in Vienna
+  authors:
+    - family-names: Malla
+      given-names: Aadit
+    - family-names: Kranzl
+      given-names: Lukas
+    - family-names: Friesenecker
+      given-names: Michael
+  journal: Applied Energy
+  year: 2026

@@ -1,9 +1,14 @@
 __pycache__/
 *.pyc
 
-# Model output and local input copies
-output/
-input/
+# Model output
+simulation/output/
+optimization/output/
+figures/*.png
+
+# Input data, supplied by the user and not redistributed
+Geodaten/
+Data/
 *.gpkg
 *.xlsx
 *.xls
